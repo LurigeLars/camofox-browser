@@ -111,7 +111,7 @@ jobs:
           }
           assert.equal(lock.packages['node_modules/body-parser/node_modules/content-type']?.version, '2.1.0');
           if (manifest.name === '@askjo/camofox-browser') {
-            const securePatterns = { glob: '14.0.2', minimatch: '11.0.1', 'path-scurry': '3.0.0' };
+            const securePatterns = { glob: '14.0.7', minimatch: '11.0.10', 'path-scurry': '3.0.0' };
             for (const [name, version] of Object.entries(securePatterns)) {
               assert.equal(manifest.overrides[name], version, `${name} override`);
               const paths = Object.entries(lock.packages).filter(([path]) =>
