@@ -28,6 +28,7 @@ export function prepareRelease({ version, release, amd64, arm64 }, files) {
     throw new Error('Downloader release differs from reviewed Docker pin');
   }
   let docker = files.docker;
+  let dockerCi = files.dockerCi;
   let test = files.test;
   for (const [key, oldValue, newValue] of [
     ['CAMOUFOX_VERSION', oldVersion, version],
@@ -36,6 +37,7 @@ export function prepareRelease({ version, release, amd64, arm64 }, files) {
     ['CAMOUFOX_SHA256_ARM64', oldArm64, arm64],
   ]) {
     docker = replaceExactlyOnce(docker, `ARG ${key}=${oldValue}`, `ARG ${key}=${newValue}`, 'Dockerfile');
+    dockerCi = replaceExactlyOnce(dockerCi, `ARG ${key}=${oldValue}`, `ARG ${key}=${newValue}`, 'Dockerfile.ci');
     test = replaceExactlyOnce(test, `ARG ${key}=${oldValue}`, `ARG ${key}=${newValue}`, 'dockerCamoufoxPin.test.js');
   }
   const downloader = replaceExactlyOnce(
@@ -44,7 +46,7 @@ export function prepareRelease({ version, release, amd64, arm64 }, files) {
     `BUNDLED_CAMOUFOX_RELEASE = '${newCombined}'`,
     'camoufox-download.js',
   );
-  return { docker, downloader, test, previous: oldCombined, next: newCombined };
+  return { docker, dockerCi, downloader, test, previous: oldCombined, next: newCombined };
 }
 
 function main() {
@@ -54,6 +56,7 @@ function main() {
   }
   const paths = {
     docker: 'Dockerfile',
+    dockerCi: 'Dockerfile.ci',
     downloader: 'lib/camoufox-download.js',
     test: 'tests/unit/dockerCamoufoxPin.test.js',
   };
