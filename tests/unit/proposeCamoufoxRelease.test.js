@@ -12,6 +12,12 @@ const old = {
     `ARG CAMOUFOX_SHA256_AMD64=${a}`,
     `ARG CAMOUFOX_SHA256_ARM64=${b}`,
   ].join('\n'),
+  dockerCi: [
+    'ARG CAMOUFOX_VERSION=152.0.4',
+    'ARG CAMOUFOX_RELEASE=beta.30',
+    `ARG CAMOUFOX_SHA256_AMD64=${a}`,
+    `ARG CAMOUFOX_SHA256_ARM64=${b}`,
+  ].join('\n'),
   downloader: "export const BUNDLED_CAMOUFOX_RELEASE = '152.0.4-beta.30';",
   test: [
     "expect(dockerfile).toContain('ARG CAMOUFOX_VERSION=152.0.4');",
@@ -29,6 +35,8 @@ describe('Camoufox browser release candidate preparation', () => {
     expect(value.next).toBe('158.0.1-beta.41');
     expect(value.docker).toContain(`ARG CAMOUFOX_SHA256_AMD64=${c}`);
     expect(value.docker).toContain(`ARG CAMOUFOX_SHA256_ARM64=${d}`);
+    expect(value.dockerCi).toContain(`ARG CAMOUFOX_VERSION=158.0.1`);
+    expect(value.dockerCi).toContain(`ARG CAMOUFOX_SHA256_ARM64=${d}`);
     expect(value.test).toContain(`ARG CAMOUFOX_SHA256_AMD64=${c}`);
     expect(value.downloader).toContain("BUNDLED_CAMOUFOX_RELEASE = '158.0.1-beta.41'");
     expect(prepareRelease({ ...next, version: '152.0.4', release: 'beta.30' }, old)).toBeNull();
@@ -42,5 +50,6 @@ describe('Camoufox browser release candidate preparation', () => {
   test('fails closed on unrecognized or duplicated reviewed pin formats', () => {
     expect(() => prepareRelease(next, { ...old, docker: old.docker.replace('beta.30', 'latest') })).toThrow(/not found/);
     expect(() => prepareRelease(next, { ...old, docker: old.docker + '\nARG CAMOUFOX_VERSION=152.0.4' })).toThrow(/expected one/);
+    expect(() => prepareRelease(next, { ...old, dockerCi: old.dockerCi.replace('beta.30', 'beta.29') })).toThrow(/Dockerfile.ci: expected one/);
   });
 });

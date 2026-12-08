@@ -84,7 +84,7 @@ jobs:
           git checkout -b "$branch"
           node scripts/propose-camoufox-browser-release.mjs \
             "$CANDIDATE_VERSION" "$CANDIDATE_RELEASE" "$AMD64_SHA" "$ARM64_SHA"
-          git add Dockerfile lib/camoufox-download.js tests/unit/dockerCamoufoxPin.test.js
+          git add Dockerfile Dockerfile.ci lib/camoufox-download.js tests/unit/dockerCamoufoxPin.test.js
           git diff --cached --quiet && { echo 'Release candidate made no changes' >&2; exit 1; }
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit -m "deps: propose Camoufox ${CANDIDATE_VERSION}-${CANDIDATE_RELEASE}"
