@@ -88,10 +88,21 @@ jobs:
           git diff --cached --quiet && { echo 'Release candidate made no changes' >&2; exit 1; }
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit -m "deps: propose Camoufox ${CANDIDATE_VERSION}-${CANDIDATE_RELEASE}"
-          git push origin "HEAD:refs/heads/$branch"
-          gh pr create --draft --base master --head "$branch" \
+          # A candidate branch without an open review PR is a leftover from a
+          # run that could not open its PR. Replace it with a fresh candidate on
+          # the current base instead of failing on the stale branch every week.
+          git push --force origin "HEAD:refs/heads/$branch"
+          dispatch_checks() {
+            gh workflow run ci.yml --ref "$branch"
+            gh workflow run static-analysis.yml --ref "$branch"
+            gh workflow run codeql.yml --ref "$branch"
+          }
+          if ! gh pr create --draft --base master --head "$branch" \
             --title "deps: review Camoufox ${CANDIDATE_VERSION}-${CANDIDATE_RELEASE} binary compatibility" \
-            --body "Candidate-only Camoufox browser refresh, from daijro/camoufox official release asset SHA256 metadata. No automatic merge or runtime deployment. Verify camoufox-js@0.11.5 and Playwright protocol compatibility, Linux/Windows browser E2E, session persistence, and Docker image before promotion. GITHUB_TOKEN-created PRs do not trigger normal PR checks: dispatch CI explicitly. Only update the IR browser binary after this candidate passes, in a separate release PR."
-          gh workflow run ci.yml --ref "$branch"
-          gh workflow run static-analysis.yml --ref "$branch"
-          gh workflow run codeql.yml --ref "$branch"
+            --body "Candidate-only Camoufox browser refresh, from daijro/camoufox official release asset SHA256 metadata. No automatic merge or runtime deployment. Verify camoufox-js@0.11.5 and Playwright protocol compatibility, Linux/Windows browser E2E, session persistence, and Docker image before promotion. GITHUB_TOKEN-created PRs do not trigger normal PR checks: dispatch CI explicitly. Only update the IR browser binary after this candidate passes, in a separate release PR."; then
+            # Still test the pushed candidate so its compatibility result exists.
+            dispatch_checks
+            echo "::error::Candidate branch $branch is pushed and its checks are dispatched, but the draft PR could not be opened. If the error above says GitHub Actions is not permitted to create pull requests, enable Settings > Actions > General > 'Allow GitHub Actions to create and approve pull requests', or open the PR from ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/master...${branch}"
+            exit 1
+          fi
+          dispatch_checks
