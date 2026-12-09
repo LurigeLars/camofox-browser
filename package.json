@@ -55,8 +55,7 @@
     "plugins/vnc/vnc-watcher-lib.sh",
     "plugins/youtube/index.js",
     "plugins/youtube/youtube.js",
-    "postinstall.js",
-    "scripts/compat/patch_juggler_976.py"
+    "postinstall.js"
   ],
   "openclaw": {
     "extensions": [

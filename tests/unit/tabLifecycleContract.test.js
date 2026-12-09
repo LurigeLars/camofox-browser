@@ -119,7 +119,7 @@ describe('Tab Lifecycle Contract', () => {
       const client = createClient(serverUrl);
       try {
         const { tabId } = await client.createTab(`${testSiteUrl}/popup-source`);
-        // Native beta.41 intentionally restores Firefox's popup blocker.
+        // Native Camoufox (since beta.41) intentionally restores Firefox's popup blocker.
         // See daijro/camoufox browser/patches/popup-blocker-parity.patch
         // KNOWN LIMIT: untrusted JS element.click() has no user activation.
         await client.evaluate(tabId, "document.querySelector('#blankLink').click()");
@@ -154,24 +154,35 @@ describe('Tab Lifecycle Contract', () => {
       }
     }, 60000);
 
-    test('window.open creates a managed tab', async () => {
+    test('synthetic window.open click respects stock Firefox popup blocking', async () => {
       const client = createClient(serverUrl);
       try {
         const { tabId } = await client.createTab(`${testSiteUrl}/popup-source`);
-
-        // Trigger the browser primitive directly. This keeps the lifecycle
-        // assertion independent from /click post-action snapshot behavior.
-        await client.request('POST', `/tabs/${tabId}/evaluate`, {
-          userId: client.userId,
-          expression: "document.querySelector('#openBtn').click()",
-        });
-
-        // Wait briefly for popup event to register
+        // Since beta.43 the popup blocker also stops window.open() from an
+        // untrusted element.click(), matching stock Firefox.
+        await client.evaluate(tabId, "document.querySelector('#openBtn').click()");
         await new Promise(r => setTimeout(r, 1500));
-
-        // List tabs — popup should be tracked
         const res = await client.request('GET', `/tabs?userId=${client.userId}`);
-        const popupTab = res.tabs.find(t => t.url.includes('/popup-target'));
+        expect(res.tabs).toHaveLength(1);
+        expect(res.tabs.some(tab => tab.url.includes('/popup-target'))).toBe(false);
+      } finally {
+        await client.cleanup();
+      }
+    }, 60000);
+
+    test('window.open from a real click creates a managed tab', async () => {
+      const client = createClient(serverUrl);
+      try {
+        const { tabId } = await client.createTab(`${testSiteUrl}/popup-source`);
+        await client.click(tabId, { selector: '#openBtn' });
+        let popupTab;
+        const deadline = Date.now() + 5000;
+        while (Date.now() < deadline) {
+          const res = await client.request('GET', `/tabs?userId=${client.userId}`);
+          popupTab = res.tabs.find(tab => tab.url.includes('/popup-target'));
+          if (popupTab) break;
+          await new Promise(resolve => setTimeout(resolve, 200));
+        }
         expect(popupTab).toBeDefined();
         expect(popupTab.tabId).toBeDefined();
       } finally {
