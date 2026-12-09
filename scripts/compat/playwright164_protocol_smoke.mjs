@@ -1,4 +1,4 @@
-// Integration regression for reproducibly patched Camoufox beta.41 and Playwright 1.64.1.
+// Integration regression for the pinned Camoufox release and Playwright 1.64.1.
 // No external network requests; all navigation and route fulfilment are local.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';

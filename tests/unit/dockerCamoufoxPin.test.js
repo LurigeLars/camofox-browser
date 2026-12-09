@@ -7,7 +7,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const dockerfile = readFileSync(path.join(root, 'Dockerfile'), 'utf8');
 
 describe('Docker Camoufox release pin', () => {
-  test('uses verified candidate beta.41 assets with per-architecture digests', () => {
+  test('uses the verified release assets with per-architecture digests', () => {
     expect(dockerfile).toContain('ARG CAMOUFOX_VERSION=159.0');
     expect(dockerfile).toContain('ARG CAMOUFOX_RELEASE=beta.43');
     expect(dockerfile).toContain('ARG CAMOUFOX_SHA256_AMD64=9315ff337b730b697a17298b37575945036a2607b888759e900bc31f7f910cb2');
@@ -19,10 +19,9 @@ describe('Docker Camoufox release pin', () => {
     }
     expect(dockerfileCi).toContain('sha256sum -c -');
     for (const file of [dockerfile, dockerfileCi]) {
-      expect(file).toContain('CAMOUFOX_PATCHED_OMNI_SHA256_AMD64=2bad253389292f3009f669401eb8bc3abd615fb7c4e7d9619865f6c75b5c50fa');
-      expect(file).toContain('CAMOUFOX_PATCHED_OMNI_SHA256_ARM64=5c41978fcb9b568195017f94036fc18ccc4c205c87d42b3b026ea845ed6f9836');
-      expect(file).toContain('patch_juggler_976.py');
-      expect(file).toContain('--expect-sha256');
+      // beta.43 ships the upstream Juggler fix; the released browser is used unmodified.
+      expect(file).not.toContain('patch_juggler_976.py');
+      expect(file).not.toContain('CAMOUFOX_PATCHED_OMNI_SHA256');
     }
   });
 });
